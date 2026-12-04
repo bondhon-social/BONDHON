@@ -5,37 +5,42 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BONDHON Social</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f0f2f5;font-family:Arial,sans-serif;color:#26354a}
-header{background:#1877f2;color:white;padding:16px;font-size:23px;font-weight:bold}
+header{background:#1877f2;color:white;padding:17px;font-size:24px;font-weight:bold}
 main{max-width:650px;margin:auto;padding:14px}
 .card{background:white;padding:15px;border-radius:12px;margin-bottom:14px;box-shadow:0 1px 4px #ddd}
 input,textarea,button{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:8px;font-size:15px}
+textarea{min-height:90px;resize:vertical}
 button{background:#1877f2;color:white;border:0;font-weight:bold;cursor:pointer}
-button.secondary{background:#e4e6eb;color:#222}
+.secondary{background:#e4e6eb;color:#222}
 .hidden{display:none!important}
-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-nav button{flex:1;min-width:75px}
+nav{display:flex;gap:6px;margin-bottom:12px}
+nav button{flex:1}
 .post img,.post video{width:100%;border-radius:10px;margin-top:10px}
-#authMsg,#postMsg{color:#1877f2;overflow-wrap:anywhere}
+.message{color:#1877f2;overflow-wrap:anywhere}
 </style>
 </head>
-<body>
 
+<body>
 <header>🔵 BONDHON Social</header>
 
 <main>
 
 <section id="authSection" class="card">
 <h2>Welcome to BONDHON</h2>
+
 <input id="name" placeholder="তোমার নাম">
 <input id="email" type="email" placeholder="Gmail">
 <input id="password" type="password" placeholder="Password">
-<button onclick="signup()">Create Account</button>
-<button onclick="login()">Login</button>
-<button class="secondary" onclick="resetPass()">Forgot Password?</button>
-<p id="authMsg"></p>
+
+<button type="button" onclick="signup()">Create Account</button>
+<button type="button" onclick="login()">Login</button>
+<button type="button" class="secondary" onclick="resetPass()">Forgot Password?</button>
+
+<p id="authMsg" class="message"></p>
 </section>
 
 <section id="appSection" class="hidden">
@@ -47,16 +52,23 @@ nav button{flex:1;min-width:75px}
 </nav>
 
 <section id="homePage">
+
 <div class="card">
 <h3>Create Post</h3>
+
 <textarea id="postText" placeholder="তোমার মনের কথা লিখো..."></textarea>
+
+<label>ছবি অথবা ভিডিও নির্বাচন করো</label>
 <input id="media" type="file" accept="image/*,video/*">
-<button onclick="createPost()">Post</button>
-<p id="postMsg"></p>
+
+<button type="button" id="postButton" onclick="createPost()">Post</button>
+
+<p id="postMsg" class="message"></p>
 </div>
 
 <h3>News Feed</h3>
 <div id="feed"></div>
+
 </section>
 
 <section id="profilePage" class="card hidden">
@@ -114,126 +126,144 @@ const firebaseConfig = {
  appId: "1:1040495033403:web:463e0d9a2aaffd223a301e"
 };
 
-const firebaseApp = initializeApp(firebaseConfig);
-const firebaseAuth = getAuth(firebaseApp);
-const db = getFirestore(firebaseApp);
-const storage = getStorage(firebaseApp);
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+const el = id => document.getElementById(id);
 
 let currentUser = null;
 let currentName = "";
 let feedUnsubscribe = null;
-let commentUnsubscribers = [];
 
-const el = id => document.getElementById(id);
-
-function showMessage(id,message){
- el(id).textContent = message;
+function message(id,text){
+ el(id).textContent = text;
 }
 
+// SIGN UP
 window.signup = async () => {
- const nameValue = el("name").value.trim();
- const emailValue = el("email").value.trim();
- const passwordValue = el("password").value;
+ const name = el("name").value.trim();
+ const email = el("email").value.trim();
+ const password = el("password").value;
 
- if(!nameValue || !emailValue || !passwordValue){
-  showMessage("authMsg","সব তথ্য পূরণ করো");
+ if(!name || !email || !password){
+  message("authMsg","সব তথ্য পূরণ করো");
   return;
  }
 
- if(passwordValue.length < 6){
-  showMessage("authMsg","Password কমপক্ষে ৬ অক্ষরের হতে হবে");
+ if(password.length < 6){
+  message("authMsg","Password কমপক্ষে ৬ অক্ষরের হতে হবে");
   return;
  }
 
  try{
+  message("authMsg","Account তৈরি হচ্ছে...");
+
   const result = await createUserWithEmailAndPassword(
-   firebaseAuth,emailValue,passwordValue
+   auth,email,password
   );
 
   await setDoc(doc(db,"users",result.user.uid),{
-   name:nameValue,
-   email:emailValue,
+   name:name,
+   email:email,
    createdAt:serverTimestamp()
   });
 
-  showMessage("authMsg","Account তৈরি হয়েছে!");
+  message("authMsg","Account তৈরি হয়েছে!");
+
  }catch(error){
-  showMessage("authMsg",error.message);
+  message("authMsg","সমস্যা: "+error.message);
  }
 };
 
+// LOGIN
 window.login = async () => {
- const emailValue = el("email").value.trim();
- const passwordValue = el("password").value;
+ const email = el("email").value.trim();
+ const password = el("password").value;
 
- if(!emailValue || !passwordValue){
-  showMessage("authMsg","Gmail ও Password লিখো");
+ if(!email || !password){
+  message("authMsg","Gmail ও Password লিখো");
   return;
  }
 
  try{
-  await signInWithEmailAndPassword(
-   firebaseAuth,emailValue,passwordValue
-  );
-  showMessage("authMsg","Login সফল হয়েছে");
+  message("authMsg","Login হচ্ছে...");
+
+  await signInWithEmailAndPassword(auth,email,password);
+
+  message("authMsg","Login সফল হয়েছে!");
+
  }catch(error){
-  showMessage("authMsg",error.message);
+  message("authMsg","Login Error: "+error.message);
  }
 };
 
+// PASSWORD RESET
 window.resetPass = async () => {
- const emailValue = el("email").value.trim();
+ const email = el("email").value.trim();
 
- if(!emailValue){
-  showMessage("authMsg","আগে Gmail লিখো");
+ if(!email){
+  message("authMsg","আগে Gmail লিখো");
   return;
  }
 
  try{
-  await sendPasswordResetEmail(firebaseAuth,emailValue);
-  showMessage("authMsg","Password reset email পাঠানো হয়েছে");
+  await sendPasswordResetEmail(auth,email);
+  message("authMsg","Reset email পাঠানো হয়েছে");
  }catch(error){
-  showMessage("authMsg",error.message);
+  message("authMsg",error.message);
  }
 };
 
+// LOGOUT
 window.logout = async () => {
  try{
-  await signOut(firebaseAuth);
+  await signOut(auth);
  }catch(error){
   alert(error.message);
  }
 };
 
+// PAGE
 window.showPage = page => {
  el("homePage").classList.toggle("hidden",page !== "home");
  el("profilePage").classList.toggle("hidden",page !== "profile");
 };
 
-onAuthStateChanged(firebaseAuth,async user => {
+// AUTH CHECK
+onAuthStateChanged(auth,async user => {
  currentUser = user;
 
  el("authSection").classList.toggle("hidden",!!user);
  el("appSection").classList.toggle("hidden",!user);
 
  if(user){
-  try{
-   const userSnap = await getDoc(doc(db,"users",user.uid));
-   currentName = userSnap.exists()
-    ? userSnap.data().name
-    : user.email;
+  currentName = user.email || "BONDHON User";
 
-   el("myName").textContent = "নাম: " + currentName;
-   el("myEmail").textContent = "Gmail: " + user.email;
+  try{
+   const snap = await getDoc(doc(db,"users",user.uid));
+
+   if(snap.exists()){
+    currentName = snap.data().name || currentName;
+   }
+
+   el("myName").textContent = "নাম: "+currentName;
+   el("myEmail").textContent = "Gmail: "+user.email;
 
    showPage("home");
 
    if(!feedUnsubscribe){
     loadFeed();
    }
+
   }catch(error){
-   showMessage("postMsg","Profile error: "+error.message);
+   el("myName").textContent = "নাম: "+currentName;
+   el("myEmail").textContent = "Gmail: "+user.email;
+   showPage("home");
+   message("postMsg","Profile তথ্য পড়তে সমস্যা: "+error.message);
   }
+
  }else{
   currentName = "";
 
@@ -242,115 +272,68 @@ onAuthStateChanged(firebaseAuth,async user => {
    feedUnsubscribe = null;
   }
 
-  commentUnsubscribers.forEach(unsubscribe => unsubscribe());
-  commentUnsubscribers = [];
+  el("feed").innerHTML = "";
  }
 });
 
-
-
+// CREATE POST
 window.createPost = async () => {
- const textBox = document.getElementById("postText");
- const mediaInput = document.getElementById("media");
- const msg = document.getElementById("postMsg");
 
- if (!currentUser) {
-  msg.textContent = "আগে Login করো";
+ if(!currentUser){
+  message("postMsg","আগে Login করো");
   return;
  }
 
+ const textBox = el("postText");
+ const mediaInput = el("media");
  const textValue = textBox.value.trim();
  const file = mediaInput.files && mediaInput.files.length
   ? mediaInput.files[0]
   : null;
 
- if (textValue.length === 0 && !file) {
-  msg.textContent = "কিছু লিখো অথবা ছবি নির্বাচন করো";
+ if(!textValue && !file){
+  message("postMsg","কিছু লিখো অথবা ছবি নির্বাচন করো");
   return;
  }
 
- msg.textContent = "Post হচ্ছে...";
+ const button = el("postButton");
+ button.disabled = true;
+ button.textContent = "Posting...";
+ message("postMsg","Post হচ্ছে...");
 
- try {
-  let mediaURL = "";
-  let mediaType = "";
-
-  if (file) {
-   const isImage = file.type.startsWith("image/");
-   const isVideo = file.type.startsWith("video/");
-
-   if (!isImage && !isVideo) {
-    msg.textContent = "শুধু ছবি বা ভিডিও নির্বাচন করো";
-    return;
-   }
-
-   if (file.size > 8 * 1024 * 1024) {
-    msg.textContent = "ছবি বা ভিডিও ৮ MB-এর ছোট হতে হবে";
-    return;
-   }
-
-   const fileRef = ref(
-    storage,
-    "posts/" + currentUser.uid + "/" + Date.now() + "_" + file.name
-   );
-
-   const uploaded = await uploadBytes(fileRef, file);
-
-   mediaURL = await getDownloadURL(uploaded.ref);
-   mediaType = isVideo ? "video" : "image";
-  }
-
-  await addDoc(collection(db, "posts"), {
-   uid: currentUser.uid,
-   name: currentName || currentUser.email,
-   text: textValue,
-   mediaURL: mediaURL,
-   mediaType: mediaType,
-   likes: [],
-   createdAt: serverTimestamp()
-  });
-
-  textBox.value = "";
-  mediaInput.value = "";
-
-  msg.textContent = "Post সফল হয়েছে!";
-
- } catch (error) {
-  msg.textContent = "Post Error: " + error.message;
-  console.error(error);
- }
-};
  try{
   let mediaURL = "";
   let mediaType = "";
 
   if(file){
+
    const isImage = file.type.startsWith("image/");
    const isVideo = file.type.startsWith("video/");
 
    if(!isImage && !isVideo){
-    showMessage("postMsg","শুধু ছবি বা ভিডিও আপলোড করা যাবে");
-    return;
+    throw new Error("শুধু ছবি অথবা ভিডিও নির্বাচন করো");
    }
 
    if(file.size > 8*1024*1024){
-    showMessage("postMsg","ফাইল ৮ MB-এর ছোট হতে হবে");
-    return;
+    throw new Error("ফাইল ৮ MB-এর ছোট হতে হবে");
    }
+
+   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
 
    const fileRef = ref(
     storage,
-    "posts/"+currentUser.uid+"/"+Date.now()+"_"+file.name
+    "posts/"+currentUser.uid+"/"+Date.now()+"_"+safeName
    );
 
    const uploaded = await uploadBytes(fileRef,file);
+
    mediaURL = await getDownloadURL(uploaded.ref);
    mediaType = isVideo ? "video" : "image";
   }
 
   await addDoc(collection(db,"posts"),{
    uid:currentUser.uid,
-   name:currentName || currentUser.email,
+   name:currentName,
    text:textValue,
    mediaURL:mediaURL,
    mediaType:mediaType,
@@ -358,28 +341,35 @@ window.createPost = async () => {
    createdAt:serverTimestamp()
   });
 
-  el("postText").value = "";
-  el("media").value = "";
-  showMessage("postMsg","Post সফল হয়েছে!");
+  textBox.value = "";
+  mediaInput.value = "";
+
+  message("postMsg","Post সফল হয়েছে!");
 
  }catch(error){
-  showMessage("postMsg","সমস্যা: "+error.message);
+  message("postMsg","Post Error: "+error.message);
+  console.error(error);
+
+ }finally{
+  button.disabled = false;
+  button.textContent = "Post";
  }
 };
 
+// LOAD FEED
 function loadFeed(){
+
  const postsQuery = query(
   collection(db,"posts"),
   orderBy("createdAt","desc")
  );
 
  feedUnsubscribe = onSnapshot(postsQuery,snapshot => {
+
   el("feed").innerHTML = "";
 
-  commentUnsubscribers.forEach(unsubscribe => unsubscribe());
-  commentUnsubscribers = [];
-
   snapshot.forEach(item => {
+
    const post = item.data();
    const postId = item.id;
 
@@ -395,24 +385,28 @@ function loadFeed(){
    box.appendChild(text);
 
    if(post.mediaURL){
-    const mediaElement = document.createElement(
+
+    const media = document.createElement(
      post.mediaType === "video" ? "video" : "img"
     );
 
-    mediaElement.src = post.mediaURL;
+    media.src = post.mediaURL;
 
     if(post.mediaType === "video"){
-     mediaElement.controls = true;
+     media.controls = true;
     }
 
-    box.appendChild(mediaElement);
+    box.appendChild(media);
    }
 
    const likeButton = document.createElement("button");
+
    likeButton.textContent =
     "👍 Like ("+(post.likes?.length || 0)+")";
 
-   likeButton.onclick = () => toggleLike(postId,post.likes || []);
+   likeButton.onclick = () =>
+    toggleLike(postId,post.likes || []);
+
    box.appendChild(likeButton);
 
    const commentInput = document.createElement("input");
@@ -421,6 +415,7 @@ function loadFeed(){
 
    const commentButton = document.createElement("button");
    commentButton.textContent = "Comment";
+
    commentButton.onclick = () =>
     addComment(postId,commentInput.value);
 
@@ -435,11 +430,13 @@ function loadFeed(){
   });
 
  },error => {
-  el("feed").textContent = "Feed error: "+error.message;
+  el("feed").textContent = "Feed Error: "+error.message;
  });
 }
 
+// LIKE
 async function toggleLike(postId,likes){
+
  if(!currentUser) return;
 
  try{
@@ -454,12 +451,15 @@ async function toggleLike(postId,likes){
     likes:arrayUnion(currentUser.uid)
    });
   }
+
  }catch(error){
   alert(error.message);
  }
 }
 
+// COMMENT
 async function addComment(postId,value){
+
  if(!currentUser || !value.trim()) return;
 
  try{
@@ -467,35 +467,40 @@ async function addComment(postId,value){
    collection(db,"posts",postId,"comments"),
    {
     uid:currentUser.uid,
-    name:currentName || currentUser.email,
+    name:currentName,
     text:value.trim(),
     createdAt:serverTimestamp()
    }
   );
+
  }catch(error){
   alert(error.message);
  }
 }
 
+// LOAD COMMENTS
 function loadComments(postId,container){
+
  const commentsQuery = query(
   collection(db,"posts",postId,"comments"),
   orderBy("createdAt","asc")
  );
 
- const unsubscribe = onSnapshot(commentsQuery,snapshot => {
+ onSnapshot(commentsQuery,snapshot => {
+
   container.innerHTML = "";
 
   snapshot.forEach(item => {
-   const comment = document.createElement("p");
-   comment.textContent =
+   const p = document.createElement("p");
+   p.textContent =
     (item.data().name || "User")+": "+item.data().text;
 
-   container.appendChild(comment);
+   container.appendChild(p);
   });
- });
 
- commentUnsubscribers.push(unsubscribe);
+ },error => {
+  container.textContent = "Comment Error: "+error.message;
+ });
 }
 
 </script>
