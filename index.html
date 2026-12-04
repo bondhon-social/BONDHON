@@ -1,31 +1,311 @@
-rules_version = '2';
 
-service firebase.storage {
-  match /b/{bucket}/o {
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BONDHON Social</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f0f2f5;font-family:Arial,sans-serif;color:#26354a}
+header{background:#1877f2;color:white;padding:15px;font-size:23px;font-weight:bold}
+main{max-width:650px;margin:auto;padding:14px}
+.card{background:white;padding:15px;border-radius:12px;margin-bottom:14px;box-shadow:0 1px 4px #ddd}
+input,textarea,button{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:8px;font-size:15px}
+button{background:#1877f2;color:white;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#e4e6eb;color:#222}
+.hidden{display:none}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+nav button{flex:1;min-width:75px}
+.post img,.post video{width:100%;border-radius:10px;margin-top:10px}
+small{color:#777}
+</style>
+</head>
+<body>
 
-    match /avatars/{userId}/{fileName} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
-        && request.auth.uid == userId
-        && request.resource.size < 5 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
-    }
+<header>🔵 BONDHON Social</header>
 
-    match /covers/{userId}/{fileName} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
-        && request.auth.uid == userId
-        && request.resource.size < 5 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
-    }
+<main>
+<section id="auth" class="card">
+<h2>Welcome to BONDHON</h2>
+<input id="name" placeholder="তোমার নাম">
+<input id="email" type="email" placeholder="Gmail">
+<input id="password" type="password" placeholder="Password">
+<button onclick="signup()">Create Account</button>
+<button onclick="login()">Login</button>
+<button class="secondary" onclick="resetPass()">Forgot Password?</button>
+<p id="authMsg"></p>
+</section>
 
-    match /posts/{userId}/{fileName} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
-        && request.auth.uid == userId
-        && request.resource.size < 8 * 1024 * 1024
-        && (request.resource.contentType.matches('image/.*')
-        || request.resource.contentType.matches('video/.*'));
-    }
+<section id="app" class="hidden">
+<nav>
+<button onclick="showPage('home')">Home</button>
+<button onclick="showPage('profile')">Profile</button>
+<button onclick="logout()">Logout</button>
+</nav>
+
+<section id="home">
+<div class="card">
+<h3>Create Post</h3>
+<textarea id="postText" placeholder="তোমার মনের কথা লিখো..."></textarea>
+<input id="media" type="file" accept="image/*,video/*">
+<button onclick="createPost()">Post</button>
+<p id="postMsg"></p>
+</div>
+<h3>News Feed</h3>
+<div id="feed"></div>
+</section>
+
+<section id="profile" class="card hidden">
+<h2>My Profile</h2>
+<p id="myName"></p>
+<p id="myEmail"></p>
+</section>
+</section>
+</main>
+
+<script type="module">
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+getAuth,onAuthStateChanged,createUserWithEmailAndPassword,
+signInWithEmailAndPassword,signOut,sendPasswordResetEmail
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+getFirestore,collection,addDoc,doc,setDoc,getDoc,
+onSnapshot,query,orderBy,updateDoc,arrayUnion,arrayRemove,
+serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+import {
+getStorage,ref,uploadBytes,getDownloadURL
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyB-zWIlDw6f9v9Vgw8zZ3zDo5iJ7-8jinM",
+ authDomain: "bondhon-ce826.firebaseapp.com",
+ projectId: "bondhon-ce826",
+ storageBucket: "bondhon-ce826.firebasestorage.app",
+ messagingSenderId: "1040495033403",
+ appId: "1:1040495033403:web:463e0d9a2aaffd223a301e"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const storage=getStorage(app);
+
+let currentUser=null;
+let feedUnsubscribe=null;
+
+window.signup=async()=>{
+ const name=document.getElementById("name").value.trim();
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ if(!name||!email||!password){
+  authMsg.textContent="সব তথ্য পূরণ করো";
+  return;
+ }
+ try{
+  const result=await createUserWithEmailAndPassword(auth,email,password);
+  await setDoc(doc(db,"users",result.user.uid),{
+   name,email,createdAt:serverTimestamp()
+  });
+  authMsg.textContent="Account তৈরি হয়েছে";
+ }catch(e){authMsg.textContent=e.message}
+};
+
+window.login=async()=>{
+ try{
+  await signInWithEmailAndPassword(
+   auth,email.value.trim(),password.value
+  );
+ }catch(e){authMsg.textContent=e.message}
+};
+
+window.resetPass=async()=>{
+ if(!email.value.trim()){
+  authMsg.textContent="আগে Gmail লিখো";
+  return;
+ }
+ try{
+  await sendPasswordResetEmail(auth,email.value.trim());
+  authMsg.textContent="Password reset email পাঠানো হয়েছে";
+ }catch(e){authMsg.textContent=e.message}
+};
+
+window.logout=()=>signOut(auth);
+
+onAuthStateChanged(auth,async user=>{
+ currentUser=user;
+ auth.classList.toggle("hidden",!!user);
+ document.getElementById("app").classList.toggle("hidden",!user);
+
+ if(user){
+  const snap=await getDoc(doc(db,"users",user.uid));
+  myName.textContent="নাম: "+(snap.data()?.name||"User");
+  myEmail.textContent="Gmail: "+user.email;
+  showPage("home");
+ }else{
+  if(feedUnsubscribe)feedUnsubscribe();
+ }
+});
+
+window.showPage=(page)=>{
+ home.classList.toggle("hidden",page!=="home");
+ profile.classList.toggle("hidden",page!=="profile");
+};
+
+window.createPost=async()=>{
+ if(!currentUser)return;
+
+ const textValue=postText.value.trim();
+ const file=media.files[0];
+
+ if(!textValue&&!file){
+  postMsg.textContent="কিছু লিখো অথবা ছবি/ভিডিও নির্বাচন করো";
+  return;
+ }
+
+ try{
+  let mediaURL="";
+  let mediaType="";
+
+  if(file){
+   const isVideo=file.type.startsWith("video/");
+   const maxSize=8*1024*1024;
+
+   if(file.size>maxSize){
+    postMsg.textContent="ফাইল ৮ MB-এর ছোট হতে হবে";
+    return;
+   }
+
+   if(!file.type.startsWith("image/")&&!isVideo){
+    postMsg.textContent="শুধু ছবি বা ভিডিও আপলোড করা যাবে";
+    return;
+   }
+
+   const fileRef=ref(storage,
+    "posts/"+currentUser.uid+"/"+Date.now()+"_"+file.name);
+
+   const uploaded=await uploadBytes(fileRef,file);
+   mediaURL=await getDownloadURL(uploaded.ref);
+   mediaType=isVideo?"video":"image";
   }
+
+  await addDoc(collection(db,"posts"),{
+   uid:currentUser.uid,
+   name:currentUser.displayName||currentUser.email,
+   text:textValue,
+   mediaURL,
+   mediaType,
+   likes:[],
+   createdAt:serverTimestamp()
+  });
+
+  postText.value="";
+  media.value="";
+  postMsg.textContent="Post সফল হয়েছে!";
+ }catch(e){
+  postMsg.textContent="সমস্যা: "+e.message;
+ }
+};
+
+function loadFeed(){
+ const q=query(collection(db,"posts"),orderBy("createdAt","desc"));
+
+ feedUnsubscribe=onSnapshot(q,snapshot=>{
+  feed.innerHTML="";
+
+  snapshot.forEach(item=>{
+   const p=item.data();
+   const id=item.id;
+
+   const box=document.createElement("div");
+   box.className="card post";
+
+   const author=document.createElement("b");
+   author.textContent=p.name||"BONDHON User";
+   box.appendChild(author);
+
+   const text=document.createElement("p");
+   text.textContent=p.text||"";
+   box.appendChild(text);
+
+   if(p.mediaURL){
+    let mediaElement=document.createElement(
+     p.mediaType==="video"?"video":"img"
+    );
+    mediaElement.src=p.mediaURL;
+    if(p.mediaType==="video")mediaElement.controls=true;
+    box.appendChild(mediaElement);
+   }
+
+   const like=document.createElement("button");
+   like.textContent="👍 Like ("+(p.likes?.length||0)+")";
+   like.onclick=()=>toggleLike(id,p.likes||[]);
+   box.appendChild(like);
+
+   const commentInput=document.createElement("input");
+   commentInput.placeholder="মন্তব্য লিখো...";
+   box.appendChild(commentInput);
+
+   const commentBtn=document.createElement("button");
+   commentBtn.textContent="Comment";
+   commentBtn.onclick=()=>addComment(id,commentInput.value);
+   box.appendChild(commentBtn);
+
+   const comments=document.createElement("div");
+   comments.id="comments-"+id;
+   box.appendChild(comments);
+
+   loadComments(id,comments);
+   feed.appendChild(box);
+  });
+ },error=>{
+  feed.textContent="Feed error: "+error.message;
+ });
 }
+
+async function toggleLike(id,likes){
+ try{
+  const postRef=doc(db,"posts",id);
+  if(likes.includes(currentUser.uid)){
+   await updateDoc(postRef,{likes:arrayRemove(currentUser.uid)});
+  }else{
+   await updateDoc(postRef,{likes:arrayUnion(currentUser.uid)});
+  }
+ }catch(e){alert(e.message)}
+}
+
+async function addComment(id,value){
+ if(!value.trim())return;
+ try{
+  await addDoc(collection(db,"posts",id,"comments"),{
+   uid:currentUser.uid,
+   name:currentUser.email,
+   text:value.trim(),
+   createdAt:serverTimestamp()
+  });
+ }catch(e){alert(e.message)}
+}
+
+function loadComments(id,container){
+ onSnapshot(
+  query(collection(db,"posts",id,"comments"),orderBy("createdAt","asc")),
+  snap=>{
+   container.innerHTML="";
+   snap.forEach(c=>{
+    const p=document.createElement("p");
+    p.textContent=(c.data().name||"User")+": "+c.data().text;
+    container.appendChild(p);
+   });
+  }
+ );
+}
+
+onAuthStateChanged(auth,user=>{
+ if(user && !feedUnsubscribe
