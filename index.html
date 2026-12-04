@@ -5,504 +5,226 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BONDHON Social</title>
-
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f0f2f5;font-family:Arial,sans-serif;color:#26354a}
-header{background:#1877f2;color:white;padding:17px;font-size:24px;font-weight:bold}
-main{max-width:650px;margin:auto;padding:14px}
-.card{background:white;padding:15px;border-radius:12px;margin-bottom:14px;box-shadow:0 1px 4px #ddd}
-input,textarea,button{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:8px;font-size:15px}
-textarea{min-height:90px;resize:vertical}
-button{background:#1877f2;color:white;border:0;font-weight:bold;cursor:pointer}
-.secondary{background:#e4e6eb;color:#222}
-.hidden{display:none!important}
-nav{display:flex;gap:6px;margin-bottom:12px}
-nav button{flex:1}
-.post img,.post video{width:100%;border-radius:10px;margin-top:10px}
-.message{color:#1877f2;overflow-wrap:anywhere}
+*{box-sizing:border-box}body{margin:0;background:#eef2f7;color:#1f2937;font-family:Arial,sans-serif}
+header{background:#1877f2;color:#fff;padding:14px 16px;font-size:22px;font-weight:bold;position:sticky;top:0;z-index:5}
+main{max-width:760px;margin:auto;padding:12px}.card{background:#fff;border-radius:12px;padding:14px;margin:12px 0;box-shadow:0 1px 4px #0001}
+input,textarea,button,select{font:inherit;padding:11px;border:1px solid #d5dbe5;border-radius:8px;width:100%;margin:5px 0}
+textarea{min-height:75px}button{background:#1877f2;color:white;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#e8eef8;color:#1f2937}button.danger{background:#d93025}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}nav button{font-size:13px;padding:10px 4px}
+.hidden{display:none!important}.muted{color:#64748b;font-size:13px}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#dbeafe}.cover{width:100%;height:130px;object-fit:cover;border-radius:9px;background:#dbeafe}
+.postmedia{width:100%;max-height:420px;object-fit:contain;border-radius:9px;margin-top:8px;background:#111}
+.actions{display:flex;gap:6px}.actions button{font-size:13px;padding:9px 4px}.item{border-bottom:1px solid #eee;padding:10px 0}.msg{padding:8px 10px;background:#eaf2ff;border-radius:10px;margin:6px 0;max-width:85%;overflow-wrap:anywhere}.mine{margin-left:auto;background:#d9fdd3}.small{font-size:12px}
+#callPanel{position:fixed;inset:0;background:#101827ee;color:white;z-index:20;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#remoteVideo{width:100%;max-height:55vh;background:#000;border-radius:12px}#localVideo{width:110px;height:145px;object-fit:cover;position:absolute;right:18px;top:18px;border:2px solid white;border-radius:10px}
 </style>
 </head>
-
 <body>
 <header>🔵 BONDHON Social</header>
-
 <main>
-
-<section id="authSection" class="card">
+<section id="auth" class="card">
 <h2>Welcome to BONDHON</h2>
-
-<input id="name" placeholder="তোমার নাম">
-<input id="email" type="email" placeholder="Gmail">
-<input id="password" type="password" placeholder="Password">
-
-<button type="button" onclick="signup()">Create Account</button>
-<button type="button" onclick="login()">Login</button>
-<button type="button" class="secondary" onclick="resetPass()">Forgot Password?</button>
-
-<p id="authMsg" class="message"></p>
+<input id="name" placeholder="তোমার নাম (নতুন অ্যাকাউন্টে)">
+<input id="email" type="email" placeholder="Email / Gmail">
+<input id="password" type="password" placeholder="Password (কমপক্ষে ৬ অক্ষর)">
+<div class="row"><button id="signupBtn">Create Account</button><button id="loginBtn">Login</button></div>
+<button id="resetBtn" class="secondary">Forgot Password?</button>
+<p id="authMsg" class="muted"></p>
 </section>
 
-<section id="appSection" class="hidden">
-
-<nav>
-<button onclick="showPage('home')">Home</button>
-<button onclick="showPage('profile')">Profile</button>
-<button onclick="logout()">Logout</button>
+<section id="app" class="hidden">
+<nav class="card">
+<button data-page="home">Home</button><button data-page="profile">Profile</button><button data-page="friends">Friends</button>
+<button data-page="messages">Messenger</button><button data-page="notifications">Notifications</button><button id="logoutBtn" class="secondary">Logout</button>
 </nav>
 
 <section id="homePage">
-
 <div class="card">
-<h3>Create Post</h3>
-
-<textarea id="postText" placeholder="তোমার মনের কথা লিখো..."></textarea>
-
-<label>ছবি অথবা ভিডিও নির্বাচন করো</label>
-<input id="media" type="file" accept="image/*,video/*">
-
-<button type="button" id="postButton" onclick="createPost()">Post</button>
-
-<p id="postMsg" class="message"></p>
+<h3>Create Post</h3><textarea id="postText" placeholder="তোমার মনের কথা লিখো..."></textarea>
+<label class="muted">ছবি অথবা ভিডিও</label><input id="postFile" type="file" accept="image/*,video/*">
+<button id="postBtn">Post</button><p id="postMsg" class="muted"></p>
 </div>
-
-<h3>News Feed</h3>
-<div id="feed"></div>
-
+<h3>News Feed</h3><div id="feed"></div>
 </section>
 
-<section id="profilePage" class="card hidden">
-<h2>My Profile</h2>
-<p id="myName"></p>
-<p id="myEmail"></p>
+<section id="profilePage" class="hidden">
+<div class="card">
+<img id="coverView" class="cover" alt="Cover photo">
+<img id="avatarView" class="avatar" style="width:82px;height:82px;margin-top:-35px;border:3px solid white" alt="Profile photo">
+<h2 id="profileName">My Profile</h2><p id="profileEmail" class="muted"></p>
+<textarea id="bio" placeholder="তোমার Bio লিখো"></textarea><button id="saveBio">Save Bio</button>
+<label class="muted">Profile Picture</label><input id="avatarFile" type="file" accept="image/*">
+<button id="uploadAvatar">Upload Profile Picture</button>
+<label class="muted">Cover Photo</label><input id="coverFile" type="file" accept="image/*">
+<button id="uploadCover">Upload Cover Photo</button><p id="profileMsg" class="muted"></p>
+<h3>My Posts</h3><div id="myPosts"></div>
+</div>
 </section>
 
+<section id="friendsPage" class="hidden">
+<div class="card"><h3>Find People</h3><input id="userSearch" placeholder="নাম বা email দিয়ে খুঁজো"><button id="searchBtn">Search</button><div id="searchResults"></div></div>
+<div class="card"><h3>Friend Requests</h3><div id="requests"></div></div>
+<div class="card"><h3>My Friends</h3><div id="friendList"></div></div>
+</section>
+
+<section id="messagesPage" class="hidden">
+<div class="card"><h3>Messenger</h3><p class="muted">বন্ধুর তালিকা থেকে কাউকে নির্বাচন করে চ্যাট শুরু করো।</p><div id="chatFriends"></div></div>
+<div id="chatPanel" class="card hidden"><h3 id="chatTitle">Chat</h3><div id="chatMessages" style="max-height:320px;overflow:auto"></div><div class="row"><input id="chatText" placeholder="Message লিখো"><button id="sendMsg" style="max-width:100px">Send</button></div><div class="row"><button id="voiceCall">Voice Call</button><button id="videoCall">Video Call</button></div></div>
+</section>
+
+<section id="notificationsPage" class="hidden"><div class="card"><h3>Notifications</h3><div id="noticeList"></div></div></section>
 </section>
 </main>
 
+<div id="callPanel" class="hidden">
+<h2 id="callTitle">Call</h2><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video>
+<p id="callStatus">Connecting...</p><button id="acceptCall" class="hidden">Accept Call</button><button id="endCall" class="danger">End Call</button>
+</div>
+
 <script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,doc,setDoc,getDoc,addDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,serverTimestamp,arrayUnion} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getStorage,ref,uploadBytes,getDownloadURL} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
-import {initializeApp}
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-
-import {
-getAuth,
-onAuthStateChanged,
-createUserWithEmailAndPassword,
-signInWithEmailAndPassword,
-signOut,
-sendPasswordResetEmail
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-import {
-getFirestore,
-collection,
-addDoc,
-doc,
-setDoc,
-getDoc,
-onSnapshot,
-query,
-orderBy,
-updateDoc,
-arrayUnion,
-arrayRemove,
-serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-import {
-getStorage,
-ref,
-uploadBytes,
-getDownloadURL
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
-
-const firebaseConfig = {
- apiKey: "AIzaSyB-zWIlDw6f9v9Vgw8zZ3zDo5iJ7-8jinM",
- authDomain: "bondhon-ce826.firebaseapp.com",
- projectId: "bondhon-ce826",
- storageBucket: "bondhon-ce826.firebasestorage.app",
- messagingSenderId: "1040495033403",
- appId: "1:1040495033403:web:463e0d9a2aaffd223a301e"
+const firebaseConfig={
+ apiKey:"AIzaSyB-zWIlDw6f9v9Vgw8zZ3zDo5iJ7-8jinM",
+ authDomain:"bondhon-ce826.firebaseapp.com",
+ projectId:"bondhon-ce826",
+ storageBucket:"bondhon-ce826.firebasestorage.app",
+ messagingSenderId:"1040495033403",
+ appId:"1:1040495033403:web:463e0d9a2aaffd223a301e"
 };
+const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb),storage=getStorage(fb);
+const $=id=>document.getElementById(id);
+let me=null,myData={},activeChat=null,chatStop=null,feedStop=null,noticeStop=null,requestStop=null,friendStop=null;
+let pc=null,localStream=null,activeCallId=null,incomingStop=null,candidateStops=[];
+const say=(id,t)=>$(id).textContent=t;
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const showPage=p=>{["home","profile","friends","messages","notifications"].forEach(x=>$(x+"Page").classList.toggle("hidden",x!==p));if(p==="friends")loadFriends();if(p==="messages")loadChatFriends();if(p==="notifications")loadNotices();};
+document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-const storage = getStorage(app);
-
-const el = id => document.getElementById(id);
-
-let currentUser = null;
-let currentName = "";
-let feedUnsubscribe = null;
-
-function message(id,text){
- el(id).textContent = text;
+async function uploadFile(file,path,max=8){
+ if(!file)throw Error("ফাইল নির্বাচন করো");
+ if(file.size>max*1024*1024)throw Error("ফাইল "+max+" MB-এর ছোট হতে হবে");
+ const r=ref(storage,path+"/"+Date.now()+"_"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_"));
+ const up=await uploadBytes(r,file);return await getDownloadURL(up.ref);
 }
-
-// SIGN UP
-window.signup = async () => {
- const name = el("name").value.trim();
- const email = el("email").value.trim();
- const password = el("password").value;
-
- if(!name || !email || !password){
-  message("authMsg","সব তথ্য পূরণ করো");
-  return;
- }
-
- if(password.length < 6){
-  message("authMsg","Password কমপক্ষে ৬ অক্ষরের হতে হবে");
-  return;
- }
-
- try{
-  message("authMsg","Account তৈরি হচ্ছে...");
-
-  const result = await createUserWithEmailAndPassword(
-   auth,email,password
-  );
-
-  await setDoc(doc(db,"users",result.user.uid),{
-   name:name,
-   email:email,
-   createdAt:serverTimestamp()
-  });
-
-  message("authMsg","Account তৈরি হয়েছে!");
-
- }catch(error){
-  message("authMsg","সমস্যা: "+error.message);
- }
+$("signupBtn").onclick=async()=>{
+ const n=$("name").value.trim(),e=$("email").value.trim(),p=$("password").value;
+ if(!n||!e||p.length<6)return say("authMsg","নাম, email ও কমপক্ষে ৬ অক্ষরের password দাও");
+ try{say("authMsg","Account তৈরি হচ্ছে...");const cr=await createUserWithEmailAndPassword(auth,e,p);await setDoc(doc(db,"users",cr.user.uid),{uid:cr.user.uid,name:n,email:e,bio:"",photoURL:"",coverURL:"",createdAt:serverTimestamp()});say("authMsg","Account তৈরি হয়েছে");}
+ catch(x){say("authMsg",x.message)}
 };
+$("loginBtn").onclick=async()=>{try{say("authMsg","Login হচ্ছে...");await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);say("authMsg","Login সফল");}catch(x){say("authMsg",x.message)}};
+$("resetBtn").onclick=async()=>{try{await sendPasswordResetEmail(auth,$("email").value.trim());say("authMsg","Password reset email পাঠানো হয়েছে");}catch(x){say("authMsg",x.message)}};
+$("logoutBtn").onclick=()=>signOut(auth);
 
-// LOGIN
-window.login = async () => {
- const email = el("email").value.trim();
- const password = el("password").value;
-
- if(!email || !password){
-  message("authMsg","Gmail ও Password লিখো");
-  return;
- }
-
- try{
-  message("authMsg","Login হচ্ছে...");
-
-  await signInWithEmailAndPassword(auth,email,password);
-
-  message("authMsg","Login সফল হয়েছে!");
-
- }catch(error){
-  message("authMsg","Login Error: "+error.message);
- }
-};
-
-// PASSWORD RESET
-window.resetPass = async () => {
- const email = el("email").value.trim();
-
- if(!email){
-  message("authMsg","আগে Gmail লিখো");
-  return;
- }
-
- try{
-  await sendPasswordResetEmail(auth,email);
-  message("authMsg","Reset email পাঠানো হয়েছে");
- }catch(error){
-  message("authMsg",error.message);
- }
-};
-
-// LOGOUT
-window.logout = async () => {
- try{
-  await signOut(auth);
- }catch(error){
-  alert(error.message);
- }
-};
-
-// PAGE
-window.showPage = page => {
- el("homePage").classList.toggle("hidden",page !== "home");
- el("profilePage").classList.toggle("hidden",page !== "profile");
-};
-
-// AUTH CHECK
-onAuthStateChanged(auth,async user => {
- currentUser = user;
-
- el("authSection").classList.toggle("hidden",!!user);
- el("appSection").classList.toggle("hidden",!user);
-
- if(user){
-  currentName = user.email || "BONDHON User";
-
-  try{
-   const snap = await getDoc(doc(db,"users",user.uid));
-
-   if(snap.exists()){
-    currentName = snap.data().name || currentName;
-   }
-
-   el("myName").textContent = "নাম: "+currentName;
-   el("myEmail").textContent = "Gmail: "+user.email;
-
-   showPage("home");
-
-   if(!feedUnsubscribe){
-    loadFeed();
-   }
-
-  }catch(error){
-   el("myName").textContent = "নাম: "+currentName;
-   el("myEmail").textContent = "Gmail: "+user.email;
-   showPage("home");
-   message("postMsg","Profile তথ্য পড়তে সমস্যা: "+error.message);
-  }
-
- }else{
-  currentName = "";
-
-  if(feedUnsubscribe){
-   feedUnsubscribe();
-   feedUnsubscribe = null;
-  }
-
-  el("feed").innerHTML = "";
- }
+onAuthStateChanged(auth,async u=>{
+ me=u;$("auth").classList.toggle("hidden",!!u);$("app").classList.toggle("hidden",!u);
+ if(!u){if(feedStop)feedStop();if(noticeStop)noticeStop();if(requestStop)requestStop();if(friendStop)friendStop();return;}
+ try{const s=await getDoc(doc(db,"users",u.uid));myData=s.exists()?s.data():{uid:u.uid,name:u.email,email:u.email};if(!s.exists())await setDoc(doc(db,"users",u.uid),myData,{merge:true});renderProfile();loadFeed();listenIncomingCalls();}
+ catch(x){alert("Profile: "+x.message)}
 });
+function renderProfile(){
+ $("profileName").textContent=myData.name||me.email;$("profileEmail").textContent=myData.email||me.email;
+ $("bio").value=myData.bio||"";$("avatarView").src=myData.photoURL||"";$("coverView").src=myData.coverURL||"";
+}
+$("saveBio").onclick=async()=>{try{await updateDoc(doc(db,"users",me.uid),{bio:$("bio").value.trim()});myData.bio=$("bio").value.trim();say("profileMsg","Bio saved");}catch(x){say("profileMsg",x.message)}};
+$("uploadAvatar").onclick=async()=>{try{const url=await uploadFile($("avatarFile").files[0],"avatars/"+me.uid,5);await updateDoc(doc(db,"users",me.uid),{photoURL:url});myData.photoURL=url;renderProfile();say("profileMsg","Profile picture updated");}catch(x){say("profileMsg",x.message)}};
+$("uploadCover").onclick=async()=>{try{const url=await uploadFile($("coverFile").files[0],"covers/"+me.uid,5);await updateDoc(doc(db,"users",me.uid),{coverURL:url});myData.coverURL=url;renderProfile();say("profileMsg","Cover photo updated");}catch(x){say("profileMsg",x.message)}};
 
-// CREATE POST
-window.createPost = async () => {
-
- if(!currentUser){
-  message("postMsg","আগে Login করো");
-  return;
- }
-
- const textBox = el("postText");
- const mediaInput = el("media");
- const textValue = textBox.value.trim();
- const file = mediaInput.files && mediaInput.files.length
-  ? mediaInput.files[0]
-  : null;
-
- if(!textValue && !file){
-  message("postMsg","কিছু লিখো অথবা ছবি নির্বাচন করো");
-  return;
- }
-
- const button = el("postButton");
- button.disabled = true;
- button.textContent = "Posting...";
- message("postMsg","Post হচ্ছে...");
-
- try{
-  let mediaURL = "";
-  let mediaType = "";
-
-  if(file){
-
-   const isImage = file.type.startsWith("image/");
-   const isVideo = file.type.startsWith("video/");
-
-   if(!isImage && !isVideo){
-    throw new Error("শুধু ছবি অথবা ভিডিও নির্বাচন করো");
-   }
-
-   if(file.size > 8*1024*1024){
-    throw new Error("ফাইল ৮ MB-এর ছোট হতে হবে");
-   }
-
-   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-
-   const fileRef = ref(
-    storage,
-    "posts/"+currentUser.uid+"/"+Date.now()+"_"+safeName
-   );
-
-   const uploaded = await uploadBytes(fileRef,file);
-
-   mediaURL = await getDownloadURL(uploaded.ref);
-   mediaType = isVideo ? "video" : "image";
-  }
-
-  await addDoc(collection(db,"posts"),{
-   uid:currentUser.uid,
-   name:currentName,
-   text:textValue,
-   mediaURL:mediaURL,
-   mediaType:mediaType,
-   likes:[],
-   createdAt:serverTimestamp()
-  });
-
-  textBox.value = "";
-  mediaInput.value = "";
-
-  message("postMsg","Post সফল হয়েছে!");
-
- }catch(error){
-  message("postMsg","Post Error: "+error.message);
-  console.error(error);
-
- }finally{
-  button.disabled = false;
-  button.textContent = "Post";
- }
+$("postBtn").onclick=async()=>{
+ const txt=$("postText").value.trim(),file=$("postFile").files[0];if(!txt&&!file)return say("postMsg","কিছু লিখো অথবা ছবি/ভিডিও নির্বাচন করো");
+ $("postBtn").disabled=true;say("postMsg","Post হচ্ছে...");
+ try{let mediaURL="",mediaType="";if(file){if(!file.type.startsWith("image/")&&!file.type.startsWith("video/"))throw Error("শুধু ছবি বা ভিডিও");mediaURL=await uploadFile(file,"posts/"+me.uid,8);mediaType=file.type.startsWith("video/")?"video":"image";}
+ await addDoc(collection(db,"posts"),{uid:me.uid,name:myData.name||me.email,text:txt,mediaURL,mediaType,photoURL:myData.photoURL||"",likes:[],createdAt:serverTimestamp()});
+ $("postText").value="";$("postFile").value="";say("postMsg","Post সফল হয়েছে");
+ }catch(x){say("postMsg",x.message)}finally{$("postBtn").disabled=false}
 };
-
-// LOAD FEED
+function renderPost(d,id,target){
+ const box=document.createElement("article");box.className="card";
+ const avatar=d.photoURL?`<img class="avatar" src="${safe(d.photoURL)}">`:`<span class="avatar"></span>`;
+ box.innerHTML=`<div class="row" style="justify-content:flex-start">${avatar}<b>${safe(d.name||"BONDHON User")}</b></div><p>${safe(d.text||"")}</p>`;
+ if(d.mediaURL){const tag=d.mediaType==="video"?"video":"img";box.innerHTML+=`<${tag} class="postmedia" src="${safe(d.mediaURL)}" ${tag==="video"?"controls":""}></${tag}>`;}
+ const actions=document.createElement("div");actions.className="actions";
+ const like=document.createElement("button");like.textContent="👍 Like ("+(d.likes?.length||0)+")";like.onclick=async()=>{try{const likes=d.likes||[];await updateDoc(doc(db,"posts",id),{likes:likes.includes(me.uid)?likes.filter(x=>x!==me.uid):[...likes,me.uid]});}catch(x){alert(x.message)}};
+ const comment=document.createElement("button");comment.textContent="Comment";comment.onclick=()=>{const v=prompt("মন্তব্য লিখো");if(v?.trim())addDoc(collection(db,"posts",id,"comments"),{uid:me.uid,name:myData.name,text:v.trim(),createdAt:serverTimestamp()}).catch(x=>alert(x.message));};
+ const share=document.createElement("button");share.textContent="Share";share.onclick=()=>{const url=location.href+"#post-"+id;navigator.clipboard?.writeText(url);alert("Post link কপি করার চেষ্টা করা হয়েছে");};
+ actions.append(like,comment,share);box.append(actions);
+ const comments=document.createElement("div");box.append(comments);
+ onSnapshot(query(collection(db,"posts",id,"comments"),orderBy("createdAt","asc")),s=>{comments.innerHTML="";s.forEach(c=>{const p=document.createElement("p");p.className="small";p.textContent=(c.data().name||"User")+": "+c.data().text;comments.append(p)})},()=>{});
+ target.append(box);
+}
 function loadFeed(){
-
- const postsQuery = query(
-  collection(db,"posts"),
-  orderBy("createdAt","desc")
- );
-
- feedUnsubscribe = onSnapshot(postsQuery,snapshot => {
-
-  el("feed").innerHTML = "";
-
-  snapshot.forEach(item => {
-
-   const post = item.data();
-   const postId = item.id;
-
-   const box = document.createElement("div");
-   box.className = "card post";
-
-   const author = document.createElement("b");
-   author.textContent = post.name || "BONDHON User";
-   box.appendChild(author);
-
-   const text = document.createElement("p");
-   text.textContent = post.text || "";
-   box.appendChild(text);
-
-   if(post.mediaURL){
-
-    const media = document.createElement(
-     post.mediaType === "video" ? "video" : "img"
-    );
-
-    media.src = post.mediaURL;
-
-    if(post.mediaType === "video"){
-     media.controls = true;
-    }
-
-    box.appendChild(media);
-   }
-
-   const likeButton = document.createElement("button");
-
-   likeButton.textContent =
-    "👍 Like ("+(post.likes?.length || 0)+")";
-
-   likeButton.onclick = () =>
-    toggleLike(postId,post.likes || []);
-
-   box.appendChild(likeButton);
-
-   const commentInput = document.createElement("input");
-   commentInput.placeholder = "মন্তব্য লিখো...";
-   box.appendChild(commentInput);
-
-   const commentButton = document.createElement("button");
-   commentButton.textContent = "Comment";
-
-   commentButton.onclick = () =>
-    addComment(postId,commentInput.value);
-
-   box.appendChild(commentButton);
-
-   const comments = document.createElement("div");
-   box.appendChild(comments);
-
-   loadComments(postId,comments);
-
-   el("feed").appendChild(box);
-  });
-
- },error => {
-  el("feed").textContent = "Feed Error: "+error.message;
- });
+ if(feedStop)feedStop();feedStop=onSnapshot(query(collection(db,"posts"),orderBy("createdAt","desc")),s=>{$("feed").innerHTML="";$("myPosts").innerHTML="";s.forEach(x=>{const d=x.data();renderPost(d,x.id,$("feed"));if(d.uid===me.uid)renderPost(d,x.id,$("myPosts"));})},e=>say("feed",e.message));
 }
 
-// LIKE
-async function toggleLike(postId,likes){
+$("searchBtn").onclick=async()=>{
+ const term=$("userSearch").value.trim().toLowerCase();if(!term)return;
+ $("searchResults").textContent="খোঁজা হচ্ছে...";
+ try{const s=await getDocs(collection(db,"users"));$("searchResults").innerHTML="";s.forEach(x=>{const d=x.data();if(x.id!==me.uid&&((d.name||"").toLowerCase().includes(term)||(d.email||"").toLowerCase().includes(term))){const b=document.createElement("div");b.className="item";b.textContent=(d.name||"User")+" · "+(d.email||"");const btn=document.createElement("button");btn.textContent="Add Friend";btn.onclick=()=>sendRequest(x.id,d.name);b.append(btn);$("searchResults").append(b)}})}catch(x){$("searchResults").textContent=x.message}
+};
+async function sendRequest(to,name){try{await setDoc(doc(db,"friendRequests",me.uid+"_"+to),{from:me.uid,to,name:myData.name,status:"pending",createdAt:serverTimestamp()});await addNotice(to,"friend_request",myData.name+" sent you a friend request");alert("Friend request পাঠানো হয়েছে");}catch(x){alert(x.message)}}
+function loadFriends(){
+ if(requestStop)requestStop();requestStop=onSnapshot(query(collection(db,"friendRequests"),where("to","==",me.uid),where("status","==","pending")),s=>{$("requests").innerHTML="";s.forEach(x=>{const d=x.data(),div=document.createElement("div");div.className="item";div.textContent=d.name+" sent a request";const a=document.createElement("button");a.textContent="Accept";a.onclick=()=>acceptRequest(x.id,d.from);const r=document.createElement("button");r.className="secondary";r.textContent="Decline";r.onclick=()=>deleteDoc(doc(db,"friendRequests",x.id));div.append(a,r);$("requests").append(div)})},e=>say("requests",e.message));
+ if(friendStop)friendStop();friendStop=onSnapshot(query(collection(db,"friendships"),where("members","array-contains",me.uid)),async s=>{ $("friendList").innerHTML="";for(const x of s.docs){const other=x.data().members.find(v=>v!==me.uid);const u=await getDoc(doc(db,"users",other));if(u.exists()){const b=document.createElement("button");b.textContent=u.data().name||u.data().email;b.onclick=()=>openChat(other,u.data().name||u.data().email);$("friendList").append(b)}}},e=>say("friendList",e.message));
+}
+async function acceptRequest(id,from){try{await setDoc(doc(db,"friendships",[me.uid,from].sort().join("_")),{members:[me.uid,from],createdAt:serverTimestamp()});await updateDoc(doc(db,"friendRequests",id),{status:"accepted"});await addNotice(from,"friend_accepted",myData.name+" accepted your friend request");}catch(x){alert(x.message)}}
+async function addNotice(to,type,message){await addDoc(collection(db,"notifications"),{to,type,message,createdAt:serverTimestamp(),read:false})}
+function loadNotices(){if(noticeStop)noticeStop();noticeStop=onSnapshot(query(collection(db,"notifications"),where("to","==",me.uid),orderBy("createdAt","desc")),s=>{$("noticeList").innerHTML="";s.forEach(x=>{const p=document.createElement("p");p.className="item";p.textContent=x.data().message;$("noticeList").append(p)})},e=>say("noticeList",e.message));}
 
- if(!currentUser) return;
+import {getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+function loadChatFriends(){
+ $("chatFriends").innerHTML="";getDocs(query(collection(db,"friendships"),where("members","array-contains",me.uid))).then(async s=>{for(const x of s.docs){const other=x.data().members.find(v=>v!==me.uid),u=await getDoc(doc(db,"users",other));if(u.exists()){const b=document.createElement("button");b.textContent="Chat with "+(u.data().name||u.data().email);b.onclick=()=>openChat(other,u.data().name||u.data().email);$("chatFriends").append(b)}}}).catch(x=>say("chatFriends",x.message));
+}
+async function openChat(other,name){
+ const chatId=[me.uid,other].sort().join("_");activeChat={id:chatId,other};await setDoc(doc(db,"chats",chatId),{members:[me.uid,other],updatedAt:serverTimestamp()},{merge:true});
+ $("chatPanel").classList.remove("hidden");$("chatTitle").textContent="Chat with "+name;
+ if(chatStop)chatStop();chatStop=onSnapshot(query(collection(db,"chats",chatId,"messages"),orderBy("createdAt","asc")),s=>{$("chatMessages").innerHTML="";s.forEach(x=>{const d=x.data(),p=document.createElement("div");p.className="msg "+(d.uid===me.uid?"mine":"");p.textContent=d.text;$("chatMessages").append(p)});$("chatMessages").scrollTop=$("chatMessages").scrollHeight},e=>say("chatMessages",e.message));
+}
+$("sendMsg").onclick=async()=>{const t=$("chatText").value.trim();if(!t||!activeChat)return;try{await addDoc(collection(db,"chats",activeChat.id,"messages"),{uid:me.uid,text:t,createdAt:serverTimestamp()});$("chatText").value="";await addNotice(activeChat.other,"message","New message from "+(myData.name||me.email));}catch(x){alert(x.message)}};
 
+// WebRTC: Firestore call document + ICE candidate subcollections. STUN is included; TURN may be needed on restrictive networks.
+const rtcConfig={iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
+async function startCall(kind){
+ if(!activeChat)return alert("আগে বন্ধুর সঙ্গে chat খোলো");
  try{
-  const postRef = doc(db,"posts",postId);
-
-  if(likes.includes(currentUser.uid)){
-   await updateDoc(postRef,{
-    likes:arrayRemove(currentUser.uid)
-   });
-  }else{
-   await updateDoc(postRef,{
-    likes:arrayUnion(currentUser.uid)
-   });
-  }
-
- }catch(error){
-  alert(error.message);
- }
+  localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:kind==="video"});
+  pc=new RTCPeerConnection(rtcConfig);localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+  $("localVideo").srcObject=localStream;$("remoteVideo").srcObject=new MediaStream();
+  pc.ontrack=e=>e.streams[0].getTracks().forEach(t=>$("remoteVideo").srcObject.addTrack(t));
+  const callRef=doc(collection(db,"calls"));activeCallId=callRef.id;
+  pc.onicecandidate=e=>{if(e.candidate)addDoc(collection(db,"calls",activeCallId,"callerCandidates"),e.candidate.toJSON()).catch(()=>{});};
+  const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+  await setDoc(callRef,{from:me.uid,to:activeChat.other,kind,offer:{type:offer.type,sdp:offer.sdp},status:"ringing",createdAt:serverTimestamp()});
+  candidateStops.push(onSnapshot(collection(db,"calls",activeCallId,"calleeCandidates"),s=>s.docChanges().forEach(c=>{if(c.type==="added")pc?.addIceCandidate(new RTCIceCandidate(c.doc.data())).catch(()=>{})})));
+  onSnapshot(callRef,async s=>{const d=s.data();if(d?.answer&&!pc.currentRemoteDescription)await pc.setRemoteDescription(new RTCSessionDescription(d.answer));if(d?.status==="ended")endCallLocal();});
+  $("callTitle").textContent=kind==="video"?"Video Call":"Voice Call";$("callStatus").textContent="Calling...";$("callPanel").classList.remove("hidden");
+ }catch(x){alert("Call error: "+x.message);endCallLocal()}
 }
-
-// COMMENT
-async function addComment(postId,value){
-
- if(!currentUser || !value.trim()) return;
-
+async function acceptIncoming(id,d){
  try{
-  await addDoc(
-   collection(db,"posts",postId,"comments"),
-   {
-    uid:currentUser.uid,
-    name:currentName,
-    text:value.trim(),
-    createdAt:serverTimestamp()
-   }
-  );
-
- }catch(error){
-  alert(error.message);
- }
+  activeCallId=id;localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:d.kind==="video"});pc=new RTCPeerConnection(rtcConfig);localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+  $("localVideo").srcObject=localStream;$("remoteVideo").srcObject=new MediaStream();pc.ontrack=e=>e.streams[0].getTracks().forEach(t=>$("remoteVideo").srcObject.addTrack(t));
+  pc.onicecandidate=e=>{if(e.candidate)addDoc(collection(db,"calls",id,"calleeCandidates"),e.candidate.toJSON()).catch(()=>{});};
+  await pc.setRemoteDescription(new RTCSessionDescription(d.offer));const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await updateDoc(doc(db,"calls",id),{answer:{type:answer.type,sdp:answer.sdp},status:"connected"});
+  candidateStops.push(onSnapshot(collection(db,"calls",id,"callerCandidates"),s=>s.docChanges().forEach(c=>{if(c.type==="added")pc?.addIceCandidate(new RTCIceCandidate(c.doc.data())).catch(()=>{})})));
+  $("callTitle").textContent=d.kind==="video"?"Video Call":"Voice Call";$("callStatus").textContent="Connected";$("acceptCall").classList.add("hidden");$("callPanel").classList.remove("hidden");
+  onSnapshot(doc(db,"calls",id),s=>{if(s.data()?.status==="ended")endCallLocal()});
+ }catch(x){alert("Call accept error: "+x.message);endCallLocal()}
 }
-
-// LOAD COMMENTS
-function loadComments(postId,container){
-
- const commentsQuery = query(
-  collection(db,"posts",postId,"comments"),
-  orderBy("createdAt","asc")
- );
-
- onSnapshot(commentsQuery,snapshot => {
-
-  container.innerHTML = "";
-
-  snapshot.forEach(item => {
-   const p = document.createElement("p");
-   p.textContent =
-    (item.data().name || "User")+": "+item.data().text;
-
-   container.appendChild(p);
-  });
-
- },error => {
-  container.textContent = "Comment Error: "+error.message;
- });
+function listenIncomingCalls(){
+ if(incomingStop)incomingStop();incomingStop=onSnapshot(query(collection(db,"calls"),where("to","==",me.uid),where("status","==","ringing")),s=>s.docChanges().forEach(c=>{if(c.type==="added"){const d=c.doc.data();activeCallId=c.doc.id;$("callTitle").textContent="Incoming "+d.kind+" call";$("callStatus").textContent="Incoming call";$("acceptCall").classList.remove("hidden");$("callPanel").classList.remove("hidden");$("acceptCall").onclick=()=>acceptIncoming(c.doc.id,d);}}));
 }
-
+function endCallLocal(){
+ if(pc){pc.close();pc=null}if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}
+ candidateStops.forEach(f=>f());candidateStops=[];$("callPanel").classList.add("hidden");$("acceptCall").classList.add("hidden");$("localVideo").srcObject=null;$("remoteVideo").srcObject=null;
+}
+$("endCall").onclick=async()=>{if(activeCallId)try{await updateDoc(doc(db,"calls",activeCallId),{status:"ended"})}catch{}endCallLocal()};
+$("voiceCall").onclick=()=>startCall("voice");$("videoCall").onclick=()=>startCall("video");
 </script>
 </body>
 </html>
